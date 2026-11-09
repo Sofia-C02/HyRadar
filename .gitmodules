@@ -1,0 +1,3 @@
+[submodule "RadarMOTR"]
+	path = RadarMOTR
+	url = https://github.com/Sofia-C02/RadarMOTR.git
