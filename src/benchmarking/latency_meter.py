@@ -1,5 +1,6 @@
 import time
 import torch
+import numpy as np
 from statistics import mean
 from typing import Callable, TypeVar
 
@@ -41,4 +42,5 @@ class LatencyMeter:
         return {
             'n_frames': len(self.latencies_ms),
             'mean_latency_ms': mean(self.latencies_ms),
+            'p95_latency_ms': np.percentile(self.latencies_ms, 95),
         }
