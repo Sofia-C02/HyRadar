@@ -1,0 +1,8 @@
+# RadarMOTR submodule
+radarmotr_dir: RadarMOTR
+
+# Dataset
+dataset_dir: RadarMOTR/data/dataset/RDTrack
+
+# Model checkpoints
+model_dir: RadarMOTR/data/models
