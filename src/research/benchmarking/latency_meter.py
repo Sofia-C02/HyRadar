@@ -1,14 +1,18 @@
+import csv
+import json
 import time
-import torch
-import numpy as np
+from collections.abc import Callable
 from statistics import mean
-from typing import Callable, TypeVar
+from typing import TypeVar
+
+import numpy as np
+import torch
 
 T = TypeVar('T')
 
 
 class LatencyMeter:
-    '''Collect per-frame tracking latency measurements.'''
+    """Collect and summarize latency measurements."""
 
     def __init__(self):
         self.latencies_ms: list[float] = []
@@ -25,7 +29,7 @@ class LatencyMeter:
     def stop(self) -> None:
         self._synchronize()
         elapsed_ms = (time.perf_counter() - self.start_time) * 1000
-        
+
         self.latencies_ms.append(elapsed_ms)
 
     def measure(self, function: Callable[..., T], *args) -> T:
@@ -35,19 +39,23 @@ class LatencyMeter:
         finally:
             self.stop()
 
+    @staticmethod
+    def _summarize(latencies_ms: list[float]) -> dict[str, float]:
+        return {
+            'n_frames': len(latencies_ms),
+            'mean_latency_ms': mean(latencies_ms),
+            'p95_latency_ms': np.percentile(latencies_ms, 95),
+        }
+
     def summary(self) -> dict[str, float]:
         if not self.latencies_ms:
             raise ValueError('No latency measurements available.')
 
-        return {
-            'n_frames': len(self.latencies_ms),
-            'mean_latency_ms': mean(self.latencies_ms),
-            'p95_latency_ms': np.percentile(self.latencies_ms, 95),
-        }
+        return self._summarize(self.latencies_ms)
 
 
-class LatencyMeterRecords(LatencyMeter):
-    '''Collect per-frame latency measurements grouped by sequence.'''
+class SequenceLatencyMeter(LatencyMeter):
+    """Collect per-frame latency measurements grouped by sequence."""
 
     def __init__(self):
         super().__init__()
@@ -63,9 +71,53 @@ class LatencyMeterRecords(LatencyMeter):
 
         result = super().measure(function, *args)
 
-        self.records[self.sequence_id].append({
-            'frame_idx': frame_idx,
-            'latency_ms': self.latencies_ms[-1],
-        })
+        self.records[self.sequence_id].append(
+            {
+                'frame_idx': frame_idx,
+                'latency_ms': self.latencies_ms[-1],
+            }
+        )
 
         return result
+
+    def sequence_summaries(self) -> dict:
+        summaries = {}
+        for sequence_id, records in self.records.items():
+            latencies_ms = [record['latency_ms'] for record in records]
+
+            if not latencies_ms:
+                continue
+            summaries[sequence_id] = self._summarize(latencies_ms)
+
+        return summaries
+
+    def save_summary_csv(self, filepath: str) -> None:
+        """Save per-sequence and combined latency summaries to CSV."""
+        rows = [
+            {
+                'sequence_id': sequence_id,
+                **summary,
+            }
+            for sequence_id, summary in self.sequence_summaries().items()
+        ]
+        rows.append({
+            'sequence_id': 'COMBINED',
+            **self.summary(),
+        })
+        with open(filepath, 'w', newline='') as f:
+            writer = csv.DictWriter(
+                f,
+                fieldnames=[
+                    'sequence_id',
+                    'n_frames',
+                    'mean_latency_ms',
+                    'p95_latency_ms',
+                ],
+            )
+            writer.writeheader()
+            writer.writerows(rows)
+
+    def save_records_json(self, filepath: str) -> None:
+        """Save per-frame latency measurements grouped by sequence."""
+        with open(filepath, 'w') as f:
+            json.dump(self.records, f, indent=2)
