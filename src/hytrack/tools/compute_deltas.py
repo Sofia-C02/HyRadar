@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from hyradar.config import OUTPUTS_DIR
+from hytrack.config import OUTPUTS_DIR
 
 
 def compute_tracker_deltas(
@@ -53,7 +53,7 @@ def main() -> None:
         '--name',
         type=str,
         required=True,
-        help='Output filename prefix inside HyRadar/outputs without .csv',
+        help='Output filename prefix inside HyTrack/outputs without .csv',
     )
     args = parser.parse_args()
 

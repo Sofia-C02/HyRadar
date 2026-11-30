@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "hyradar"
+name = "hytrack"
 version = "0.1.0"
 description = "Hybrid Kalman and Transformer multi-object tracking for AVs"
 requires-python = ">=3.10"
@@ -22,7 +22,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["hyradar*"]
+include = ["hytrack*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

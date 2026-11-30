@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from hyradar.config import OUTPUTS_DIR
+from hytrack.config import OUTPUTS_DIR
 
 
 def get_window_frame_counts(sequences: pd.Series, dataset_dir: Path) -> np.ndarray:

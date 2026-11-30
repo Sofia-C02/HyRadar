@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from hyradar.config import OUTPUTS_DIR
-from hyradar.tools.merge_metrics import join_csv_columns
+from hytrack.config import OUTPUTS_DIR
+from hytrack.tools.merge_metrics import join_csv_columns
 
 
 def aggregate_latency_csvs(csv_paths: list[Path], output_csv: Path) -> Path:
@@ -44,7 +44,7 @@ def main() -> None:
         '--name',
         type=str,
         required=True,
-        help='Output filename prefix inside HyRadar/outputs without .csv',
+        help='Output filename prefix inside HyTrack/outputs without .csv',
     )
     args = parser.parse_args()
 

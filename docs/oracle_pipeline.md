@@ -1,7 +1,7 @@
 # Oracle Selector
 
 ## Automated Pipeline
-Run from `HyRadar/` to execute Steps 1–6 end-to-end:
+Run from `HyTrack/` to execute Steps 1–6 end-to-end:
 
 ```bash
 # Full run (Steps 1–6)
@@ -9,6 +9,15 @@ Run from `HyRadar/` to execute Steps 1–6 end-to-end:
 
 # Reuse existing Step 1 baselines and median-aggregate latency across 5 timed runs
 ./scripts/run_oracle_pipeline.sh -w 20 -r 5 --skip-baselines
+
+# Sweep multiple window sizes on the validation split
+./scripts/run_oracle_pipeline.sh -w 5 -r 3
+for w in 10 20 30; do
+  ./scripts/run_oracle_pipeline.sh -w "\$w" -r 3 --skip-baselines
+done
+
+# Final Oracle evaluation on the held-out test split (once ideal window size is chosen)
+./scripts/run_oracle_pipeline.sh -w <ideal_w> -s test -r 3
 ```
 
 * `-w, --window-size`: Fixed window length in frames (required).
@@ -39,7 +48,7 @@ python eval.py with radarmotr resnet18 split=val tracker_dirname=radarmotr_basel
 Run from `RadarMOTR/` to split the validation ground truth and baseline tracker predictions into fixed-length windows (e.g., `window_size=20`):
 
 ```bash
-python -m hyradar.tools.build_windowed_dataset \
+python -m hytrack.tools.build_windowed_dataset \
   --source-dataset data/dataset/RDTrack/rdtrack-val \
   --sequence-map data/dataset/RDTrack/seqmaps/rdtrack-val.txt \
   --kf-predictions data/trackers/rdtrack-val/kf_baseline \
@@ -84,13 +93,13 @@ Run from `RadarMOTR/` to convert the `.md` tracking table and `.json` latency me
 
 ```bash
 # Kalman Filter merged metrics (window_size=20)
-python -m hyradar.tools.merge_metrics \
+python -m hytrack.tools.merge_metrics \
   data/trackers/rdtrack-val/kf_w20/kf_w20_metrics.md \
   data/trackers/rdtrack-val/kf_w20/latency_window_summary.json \
   -n kf_w20
 
 # RadarMOTR ResNet-18 merged metrics (window_size=20)
-python -m hyradar.tools.merge_metrics \
+python -m hytrack.tools.merge_metrics \
   data/trackers/rdtrack-val/radarmotr_w20/radarmotr_w20_metrics.md \
   data/trackers/rdtrack-val/radarmotr_w20/latency_window_summary.json \
   -n radarmotr_w20
@@ -99,13 +108,13 @@ python -m hyradar.tools.merge_metrics \
 *(Optional)* If aggregating multiple timed runs (`_run1`, `_run2`, ...) manually:
 
 ```bash
-python -m hyradar.tools.aggregate_latency \
+python -m hytrack.tools.aggregate_latency \
   ../outputs/kf_w20_run*_latency.csv \
   --tracking ../outputs/kf_w20_run1_tracking.csv \
   -n kf_w20
 ```
 
-**Outputs created (inside `HyRadar/outputs/`):**
+**Outputs created (inside `HyTrack/outputs/`):**
 * **Intermediate CSVs:**
   - `kf_w{window_size}_tracking.csv` (or `kf_w{window_size}_run{i}_tracking.csv`)
   - `kf_w{window_size}_latency.csv` (or `kf_w{window_size}_run{i}_latency.csv`)
@@ -118,25 +127,25 @@ python -m hyradar.tools.aggregate_latency \
 ---
 
 ## 5. Compute Per-Window Metric & Latency Deltas
-Run from `HyRadar/` to subtract the Kalman Filter baseline scores from RadarMOTR on each window (`RadarMOTR - KF`):
+Run from `HyTrack/` to subtract the Kalman Filter baseline scores from RadarMOTR on each window (`RadarMOTR - KF`):
 
 ```bash
-python -m hyradar.tools.compute_deltas \
+python -m hytrack.tools.compute_deltas \
   --kf outputs/kf_w20_merged.csv \
   --radarmotr outputs/radarmotr_w20_merged.csv \
   -n w20_deltas
 ```
 
-**Outputs created (inside `HyRadar/outputs/`):**
+**Outputs created (inside `HyTrack/outputs/`):**
 * **Deltas CSV:** `w{window_size}_deltas.csv` (contains `Sequence`, `delta_HOTA`, `delta_DetA`, `delta_AssA`, and `delta_mean_latency_ms`)
 
 ---
 
 ## 6. Run Oracle Threshold Sweep & Tradeoff Curve
-Run from `HyRadar/` to sweep `delta_HOTA` thresholds and plot the accuracy–latency upper bound:
+Run from `HyTrack/` to sweep `delta_HOTA` thresholds and plot the accuracy–latency upper bound:
 
 ```bash
-python -m hyradar.benchmarking.oracle_tradeoff \
+python -m hytrack.benchmarking.oracle_tradeoff \
   --kf outputs/kf_w20_merged.csv \
   --radarmotr outputs/radarmotr_w20_merged.csv \
   --deltas outputs/w20_deltas.csv \
@@ -144,6 +153,6 @@ python -m hyradar.benchmarking.oracle_tradeoff \
   -n w20_oracle
 ```
 
-**Outputs created (inside `HyRadar/outputs/`):**
+**Outputs created (inside `HyTrack/outputs/`):**
 * **Oracle Sweep Table:** `w{window_size}_oracle_curve.csv`
 * **Accuracy–Latency Tradeoff Plot:** `w{window_size}_oracle_tradeoff.png`

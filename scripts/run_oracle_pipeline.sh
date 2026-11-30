@@ -68,7 +68,7 @@ KF_WIN="kf_w${WINDOW_SIZE}"
 RADARMOTR_WIN="radarmotr_w${WINDOW_SIZE}"
 
 echo "============================================================"
-echo "Running HyRadar Oracle Pipeline (split=${SPLIT}, w=${WINDOW_SIZE}, runs=${RUNS})"
+echo "Running HyTrack Oracle Pipeline (split=${SPLIT}, w=${WINDOW_SIZE}, runs=${RUNS})"
 echo "============================================================"
 
 # Step 1: Generate full-sequence baseline predictions
@@ -83,7 +83,7 @@ fi
 
 # Step 2: Build windowed dataset & prediction directories
 echo "[2/6] Building windowed dataset and prediction directories..."
-python -m hyradar.tools.build_windowed_dataset \
+python -m hytrack.tools.build_windowed_dataset \
   --source-dataset "${SOURCE_DATASET}" \
   --sequence-map "${SEQMAP_FILE}" \
   --kf-predictions "${KF_BASE}" \
@@ -104,14 +104,14 @@ if [[ "$RUNS" -gt 1 ]]; then
   for ((i=1; i<=RUNS; i++)); do
     echo "  -> Timed run ${i}/${RUNS}..."
     python eval.py with kf latency split="${SPLIT}" window_size="${WINDOW_SIZE}" tracker_dirname="${KF_WIN}" | awk '/^\| Sequence.*HOTA/,/^\| COMBINED/' > "${TRACKER_BASE}/${KF_WIN}/${KF_WIN}_metrics.md"
-    python -m hyradar.tools.merge_metrics \
+    python -m hytrack.tools.merge_metrics \
       "${TRACKER_BASE}/${KF_WIN}/${KF_WIN}_metrics.md" \
       "${TRACKER_BASE}/${KF_WIN}/latency_window_summary.json" \
       -n "${KF_WIN}_run${i}"
     KF_LATENCY_CSVS+=("${REPO_ROOT}/outputs/${KF_WIN}_run${i}_latency.csv")
 
     python eval.py with radarmotr resnet18 latency split="${SPLIT}" window_size="${WINDOW_SIZE}" tracker_dirname="${RADARMOTR_WIN}" | awk '/^\| Sequence.*HOTA/,/^\| COMBINED/' > "${TRACKER_BASE}/${RADARMOTR_WIN}/${RADARMOTR_WIN}_metrics.md"
-    python -m hyradar.tools.merge_metrics \
+    python -m hytrack.tools.merge_metrics \
       "${TRACKER_BASE}/${RADARMOTR_WIN}/${RADARMOTR_WIN}_metrics.md" \
       "${TRACKER_BASE}/${RADARMOTR_WIN}/latency_window_summary.json" \
       -n "${RADARMOTR_WIN}_run${i}"
@@ -119,24 +119,24 @@ if [[ "$RUNS" -gt 1 ]]; then
   done
 
   echo "  -> Aggregating per-window median latencies..."
-  python -m hyradar.tools.aggregate_latency \
+  python -m hytrack.tools.aggregate_latency \
     "${KF_LATENCY_CSVS[@]}" \
     --tracking "${REPO_ROOT}/outputs/${KF_WIN}_run1_tracking.csv" \
     -n "${KF_WIN}"
 
-  python -m hyradar.tools.aggregate_latency \
+  python -m hytrack.tools.aggregate_latency \
     "${RADARMOTR_LATENCY_CSVS[@]}" \
     --tracking "${REPO_ROOT}/outputs/${RADARMOTR_WIN}_run1_tracking.csv" \
     -n "${RADARMOTR_WIN}"
 else
   python eval.py with kf latency split="${SPLIT}" window_size="${WINDOW_SIZE}" tracker_dirname="${KF_WIN}" | awk '/^\| Sequence.*HOTA/,/^\| COMBINED/' > "${TRACKER_BASE}/${KF_WIN}/${KF_WIN}_metrics.md"
-  python -m hyradar.tools.merge_metrics \
+  python -m hytrack.tools.merge_metrics \
     "${TRACKER_BASE}/${KF_WIN}/${KF_WIN}_metrics.md" \
     "${TRACKER_BASE}/${KF_WIN}/latency_window_summary.json" \
     -n "${KF_WIN}"
 
   python eval.py with radarmotr resnet18 latency split="${SPLIT}" window_size="${WINDOW_SIZE}" tracker_dirname="${RADARMOTR_WIN}" | awk '/^\| Sequence.*HOTA/,/^\| COMBINED/' > "${TRACKER_BASE}/${RADARMOTR_WIN}/${RADARMOTR_WIN}_metrics.md"
-  python -m hyradar.tools.merge_metrics \
+  python -m hytrack.tools.merge_metrics \
     "${TRACKER_BASE}/${RADARMOTR_WIN}/${RADARMOTR_WIN}_metrics.md" \
     "${TRACKER_BASE}/${RADARMOTR_WIN}/latency_window_summary.json" \
     -n "${RADARMOTR_WIN}"
@@ -145,14 +145,14 @@ fi
 # Step 5: Compute per-window metric & latency deltas
 cd "${REPO_ROOT}"
 echo "[5/6] Computing per-window deltas (RadarMOTR - KF)..."
-python -m hyradar.tools.compute_deltas \
+python -m hytrack.tools.compute_deltas \
   --kf "outputs/${KF_WIN}_merged.csv" \
   --radarmotr "outputs/${RADARMOTR_WIN}_merged.csv" \
   -n "w${WINDOW_SIZE}_deltas"
 
 # Step 6: Run Oracle threshold sweep & plot tradeoff curve
 echo "[6/6] Running Oracle threshold sweep and generating tradeoff curve..."
-python -m hyradar.benchmarking.oracle_tradeoff \
+python -m hytrack.benchmarking.oracle_tradeoff \
   --kf "outputs/${KF_WIN}_merged.csv" \
   --radarmotr "outputs/${RADARMOTR_WIN}_merged.csv" \
   --deltas "outputs/w${WINDOW_SIZE}_deltas.csv" \

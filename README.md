@@ -1,13 +1,13 @@
-# ECE/CS528: HyRadar Research Project
+# ECE/CS528: HyTrack Research Project
 
-This project extends RadarMOTR, a transformer neural network based on MOTRv2 that is able to track multiple objects in Range-Doppler maps. The objective of this project is to improve the performance of RadarMOTR through the implementation of a hybrid adaptive tracking approach (`hyradar`) along with model optimization.
+This project extends RadarMOTR, a transformer neural network based on MOTRv2 that is able to track multiple objects in Range-Doppler maps. The objective of this project is to improve the performance of RadarMOTR through the implementation of a hybrid adaptive tracking approach (`hytrack`) along with model optimization.
 
 ## Repository Structure
 
 This project uses RadarMOTR as a Git submodule.
 
 - **Original repository:** [madeit07/RadarMOTR](https://github.com/madeit07/RadarMOTR)
-- **Main repository:** [HyRadar](https://github.com/Sofia-C02/HyRadar)
+- **Main repository:** [HyTrack](https://github.com/Sofia-C02/HyTrack)
 - **RadarMOTR fork:** [Sofia-C02/RadarMOTR](https://github.com/Sofia-C02/RadarMOTR)
 
 ## Setup and Installation Steps
@@ -23,8 +23,8 @@ This project uses RadarMOTR as a Git submodule.
 To clone the repository and initialize its submodules, run:
 
 ```bash
-git clone --recurse-submodules https://github.com/Sofia-C02/HyRadar.git
-cd HyRadar
+git clone --recurse-submodules https://github.com/Sofia-C02/HyTrack.git
+cd HyTrack
 ```
 
 If you already cloned the repository without initializing the submodules, run the following:
