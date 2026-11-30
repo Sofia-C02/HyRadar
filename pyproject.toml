@@ -3,18 +3,46 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "radarmotr-research"
+name = "hyradar"
 version = "0.1.0"
-description = "Research extensions for RadarMOTR"
+description = "Hybrid Kalman and Transformer multi-object tracking for AVs"
 requires-python = ">=3.10"
 dependencies = [
+    "matplotlib",
+    "numpy",
+    "pandas",
     "PyYAML",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "ruff",
 ]
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["research*"]
+include = ["hyradar*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = [".", "RadarMOTR"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+extend-exclude = ["RadarMOTR"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle
+    "F",    # Pyflakes
+    "I",    # isort
+    "B",    # flake8-bugbear
+    "UP",   # pyupgrade
+    "SIM",  # flake8-simplify
+    "PTH",  # flake8-use-pathlib
+]
+
+[tool.ruff.format]
+quote-style = "single"
