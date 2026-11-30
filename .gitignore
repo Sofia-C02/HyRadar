@@ -1,0 +1,36 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Build and packaging files
+build/
+dist/
+*.egg-info/
+*.zip
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Dev tools and notebooks
+.ruff_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Secrets and env files
+.env
+.env.*
+
+# Logs and generated outputs
+*.log
+results/
+outputs/
+
+# Model weights
+*.pth
+*.pt
+*.ckpt
+
+# Windows metadata
+*Zone.Identifier
