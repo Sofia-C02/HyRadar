@@ -1,0 +1,122 @@
+# Oracle Selector
+
+## 1. Generate Baseline Predictions
+Run from `RadarMOTR/` to generate the full-sequence baseline predictions required for windowing:
+
+```bash
+# Kalman Filter baseline
+python eval.py with kf split=val tracker_dirname=kf_baseline
+
+# RadarMOTR ResNet-18 baseline
+python eval.py with radarmotr resnet18 split=val tracker_dirname=radarmotr_baseline
+```
+
+**Outputs created (inside `RadarMOTR/`):**
+* **Kalman Filter Baseline Predictions:** `data/trackers/rdtrack-val/kf_baseline`
+* **RadarMOTR Baseline Predictions:** `data/trackers/rdtrack-val/radarmotr_baseline`
+
+---
+
+## 2. Build Windowed Dataset & Prediction Directories
+Run from `RadarMOTR/` to split the validation ground truth and baseline tracker predictions into fixed-length windows (e.g., `window_size=20`):
+
+```bash
+python -m hyradar.tools.build_windowed_dataset \
+  --source-dataset data/dataset/RDTrack/rdtrack-val \
+  --sequence-map data/dataset/RDTrack/seqmaps/rdtrack-val.txt \
+  --kf-predictions data/trackers/rdtrack-val/kf_baseline \
+  --radarmotr-predictions data/trackers/rdtrack-val/radarmotr_baseline \
+  --destination-dataset data/dataset/RDTrack/windowed-rdtrack-val \
+  --tracker-output data/trackers/rdtrack-val \
+  --window-size 20
+```
+
+**Outputs created (inside `RadarMOTR/`):**
+* **Windowed Ground Truth & Sequence Map:** `data/dataset/RDTrack/windowed-rdtrack-val` (and `data/dataset/RDTrack/seqmaps/windowed-rdtrack-val.txt`)
+* **Windowed Kalman Filter Predictions:** `data/trackers/rdtrack-val/kf_w{window_size}` (e.g., `kf_w20`)
+* **Windowed RadarMOTR Predictions:** `data/trackers/rdtrack-val/radarmotr_w{window_size}` (e.g., `radarmotr_w20`)
+
+---
+
+## 3. Run Windowed Evaluation & Extract Tracking Metrics (`.md`)
+Run from `RadarMOTR/` to evaluate each tracker:
+
+> **Important:** Both `tracker_dirname` and the `.md` output directory (`data/trackers/rdtrack-val/<tracker_dirname>/`) must match the exact `kf_w{window_size}` and `radarmotr_w{window_size}` folders generated in Step 2 (for example, `kf_w20` and `radarmotr_w20` when `window_size=20`).
+
+```bash
+# Kalman Filter windowed evaluation (window_size=20)
+python eval.py with kf latency split=val window_size=20 tracker_dirname=kf_w20 | awk '/^\| Sequence.*HOTA/,/^\| COMBINED/' > data/trackers/rdtrack-val/kf_w20/kf_w20_metrics.md
+
+# RadarMOTR ResNet-18 windowed evaluation (window_size=20)
+python eval.py with radarmotr resnet18 latency split=val window_size=20 tracker_dirname=radarmotr_w20 | awk '/^\| Sequence.*HOTA/,/^\| COMBINED/' > data/trackers/rdtrack-val/radarmotr_w20/radarmotr_w20_metrics.md
+```
+
+**Outputs created (inside `RadarMOTR/`):**
+* **Windowed Tracking Metrics (`.md`):**
+  - `data/trackers/rdtrack-val/kf_w{window_size}/kf_w{window_size}_metrics.md`
+  - `data/trackers/rdtrack-val/radarmotr_w{window_size}/radarmotr_w{window_size}_metrics.md`
+* **Windowed Latency Metrics:**
+  - `data/trackers/rdtrack-val/kf_w{window_size}/latency_window_summary.json`
+  - `data/trackers/rdtrack-val/radarmotr_w{window_size}/latency_window_summary.json`
+
+---
+
+## 4. Convert & Merge Windowed Metrics into `.csv`
+Run from `RadarMOTR/` to convert the `.md` tracking table and `.json` latency metrics into `.csv` files and join them on `Sequence` (pass the run prefix to `-n`, e.g., `kf_w20`):
+
+```bash
+# Kalman Filter merged metrics (window_size=20)
+python -m hyradar.tools.merge_metrics \
+  data/trackers/rdtrack-val/kf_w20/kf_w20_metrics.md \
+  data/trackers/rdtrack-val/kf_w20/latency_window_summary.json \
+  -n kf_w20
+
+# RadarMOTR ResNet-18 merged metrics (window_size=20)
+python -m hyradar.tools.merge_metrics \
+  data/trackers/rdtrack-val/radarmotr_w20/radarmotr_w20_metrics.md \
+  data/trackers/rdtrack-val/radarmotr_w20/latency_window_summary.json \
+  -n radarmotr_w20
+```
+
+**Outputs created (inside `HyRadar/outputs/`):**
+* **Intermediate CSVs:**
+  - `kf_w{window_size}_tracking.csv`
+  - `kf_w{window_size}_latency.csv`
+  - `radarmotr_w{window_size}_tracking.csv`
+  - `radarmotr_w{window_size}_latency.csv`
+* **Merged CSVs:**
+  - `kf_w{window_size}_merged.csv`
+  - `radarmotr_w{window_size}_merged.csv`
+
+---
+
+## 5. Compute Per-Window Metric & Latency Deltas
+Run from `HyRadar/` to subtract the Kalman Filter baseline scores from RadarMOTR on each window (`RadarMOTR - KF`):
+
+```bash
+python -m hyradar.tools.compute_deltas \
+  --kf outputs/kf_w20_merged.csv \
+  --radarmotr outputs/radarmotr_w20_merged.csv \
+  -n w20_deltas
+```
+
+**Outputs created (inside `HyRadar/outputs/`):**
+* **Deltas CSV:** `w{window_size}_deltas.csv` (contains `Sequence`, `delta_HOTA`, `delta_DetA`, `delta_AssA`, and `delta_mean_latency_ms`)
+
+---
+
+## 6. Run Oracle Threshold Sweep & Tradeoff Curve
+Run from `HyRadar/` to sweep `delta_HOTA` thresholds and plot the accuracy–latency upper bound:
+
+```bash
+python -m hyradar.benchmarking.oracle_tradeoff \
+  --kf outputs/kf_w20_merged.csv \
+  --radarmotr outputs/radarmotr_w20_merged.csv \
+  --deltas outputs/w20_deltas.csv \
+  --dataset-dir ../RadarMOTR/data/dataset/RDTrack/windowed-rdtrack-val \
+  -n w20_oracle
+```
+
+**Outputs created (inside `HyRadar/outputs/`):**
+* **Oracle Sweep Table:** `w{window_size}_oracle_curve.csv`
+* **Accuracy–Latency Tradeoff Plot:** `w{window_size}_oracle_tradeoff.png`
