@@ -1,16 +1,22 @@
-# ECE/CS528: RadarMOTR Research Project
+# ECE/CS528: HyRadar Research Project
 
-This project extends RadarMOTR, a transformer neural network based on MOTRv2 that is able to track multiple objects in Range-Doppler maps. The objective of this project is to improve the performance of RadarMOTR through the implementation of a hybrid adaptive tracking approach along with model optimization.
+This project extends RadarMOTR, a transformer neural network based on MOTRv2 that is able to track multiple objects in Range-Doppler maps. The objective of this project is to improve the performance of RadarMOTR through the implementation of a hybrid adaptive tracking approach (`hyradar`) along with model optimization.
 
 ## Repository Structure
 
 This project uses RadarMOTR as a Git submodule.
 
 - **Original repository:** [madeit07/RadarMOTR](https://github.com/madeit07/RadarMOTR)
-- **Main repository:** [RadarMOTR-Research](https://github.com/Sofia-C02/RadarMOTR-Research)
+- **Main repository:** [HyRadar](https://github.com/Sofia-C02/RadarMOTR-Research)
 - **RadarMOTR fork:** [Sofia-C02/RadarMOTR](https://github.com/Sofia-C02/RadarMOTR)
 
 ## Setup and Installation Steps
+
+### Prerequisites
+
+- **Hardware:** NVIDIA CUDA-capable GPU (x86_64 workstation or NVIDIA Jetson Orin Nano)
+- **x86_64 Linux / WSL2:** Python 3.11, CUDA Toolkit 11.8 (`nvcc`, `cupti`, `nvtx`), GCC/G++ 10 (`< 11` for compiling `MultiScaleDeformableAttention`), and PyTorch 2.1 (`+cu118`)
+- **NVIDIA Jetson Orin Nano (ARM64 / JetPack):** WIP
 
 ### 1. Clone the Repository
 
@@ -18,7 +24,7 @@ To clone the repository and initialize its submodules, run:
 
 ```bash
 git clone --recurse-submodules https://github.com/Sofia-C02/RadarMOTR-Research.git
-cd RadarMOTR-Research
+cd HyRadar
 ```
 
 If you already cloned the repository without initializing the submodules, run the following:
@@ -33,10 +39,10 @@ The RadarMOTR submodule has separate branches for different hardware environment
 
 | Branch | Environment | Description |
 |---|---|---|
-| `master` | MSI Laptop | Standard RadarMOTR implementation |
+| `master` | x86_64 Workstation / Linux | Standard RadarMOTR implementation |
 | `jetson` | NVIDIA Jetson Orin Nano | Includes Jetson-specific modifications |
 
-**MSI Laptop**
+**x86_64 Workstation / Linux**
 
 Use the standard RadarMOTR implementation:
 
@@ -106,3 +112,47 @@ git push origin <branch>
 ```
 
 Replace `<branch>` with the appropriate branch name (`master` or `jetson`).
+
+## Testing and Code Quality
+
+The project uses pytest for testing and Ruff for linting and formatting.
+
+### Install Package and Development Dependencies
+
+From the project root, activate your environment and run:
+
+```bash
+pip install -e ".[dev]" --no-deps
+```
+
+### Run Tests
+
+```bash
+pytest
+```
+
+### Run Ruff
+
+Check for linting issues:
+
+```bash
+ruff check src/ tests/
+```
+
+Check formatting:
+
+```bash
+ruff format --check src/ tests/
+```
+
+Automatically fix linting issues:
+
+```bash
+ruff check src/ tests/ --fix
+```
+
+Format code:
+
+```bash
+ruff format src/ tests/
+```
