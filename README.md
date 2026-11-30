@@ -7,7 +7,7 @@ This project extends RadarMOTR, a transformer neural network based on MOTRv2 tha
 This project uses RadarMOTR as a Git submodule.
 
 - **Original repository:** [madeit07/RadarMOTR](https://github.com/madeit07/RadarMOTR)
-- **Main repository:** [HyRadar](https://github.com/Sofia-C02/RadarMOTR-Research)
+- **Main repository:** [HyRadar](https://github.com/Sofia-C02/HyRadar)
 - **RadarMOTR fork:** [Sofia-C02/RadarMOTR](https://github.com/Sofia-C02/RadarMOTR)
 
 ## Setup and Installation Steps
@@ -23,7 +23,7 @@ This project uses RadarMOTR as a Git submodule.
 To clone the repository and initialize its submodules, run:
 
 ```bash
-git clone --recurse-submodules https://github.com/Sofia-C02/RadarMOTR-Research.git
+git clone --recurse-submodules https://github.com/Sofia-C02/HyRadar.git
 cd HyRadar
 ```
 
