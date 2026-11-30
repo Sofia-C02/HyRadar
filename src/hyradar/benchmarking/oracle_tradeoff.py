@@ -60,12 +60,14 @@ def compute_oracle_curve(
         weighted_latency = np.average(latency, weights=weights)
         radarmotr_pct = 100.0 * use_radarmotr.mean()
 
-        records.append({
-            'threshold_delta_HOTA': tau,
-            'radarmotr_usage_pct': round(radarmotr_pct, 1),
-            'weighted_HOTA': round(weighted_hota, 2),
-            'avg_latency_ms': round(weighted_latency, 2),
-        })
+        records.append(
+            {
+                'threshold_delta_HOTA': tau,
+                'radarmotr_usage_pct': round(radarmotr_pct, 1),
+                'weighted_HOTA': round(weighted_hota, 2),
+                'avg_latency_ms': round(weighted_latency, 2),
+            }
+        )
 
     return pd.DataFrame(records)
 
@@ -99,12 +101,12 @@ def plot_oracle_curve(curve_df: pd.DataFrame, output_png: Path) -> None:
     radarmotr_only = curve_df.iloc[0]
 
     kf_label = (
-        f"KF Only ({kf_only['weighted_HOTA']:.1f} HOTA, "
-        f"{kf_only['avg_latency_ms']:.1f} ms)"
+        f'KF Only ({kf_only["weighted_HOTA"]:.1f} HOTA, '
+        f'{kf_only["avg_latency_ms"]:.1f} ms)'
     )
     radarmotr_label = (
-        f"RadarMOTR Only ({radarmotr_only['weighted_HOTA']:.1f} HOTA, "
-        f"{radarmotr_only['avg_latency_ms']:.1f} ms)"
+        f'RadarMOTR Only ({radarmotr_only["weighted_HOTA"]:.1f} HOTA, '
+        f'{radarmotr_only["avg_latency_ms"]:.1f} ms)'
     )
 
     ax.scatter(
@@ -135,7 +137,7 @@ def plot_oracle_curve(curve_df: pd.DataFrame, output_png: Path) -> None:
         tau = row['threshold_delta_HOTA']
         if tau in label_offsets:
             ax.annotate(
-                f"τ={tau:g} ({row['radarmotr_usage_pct']:.0f}% RadarMOTR)",
+                f'τ={tau:g} ({row["radarmotr_usage_pct"]:.0f}% RadarMOTR)',
                 (row['avg_latency_ms'], row['weighted_HOTA']),
                 textcoords='offset points',
                 xytext=label_offsets[tau],

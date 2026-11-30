@@ -1,5 +1,6 @@
 import argparse
 from pathlib import Path
+
 import pandas as pd
 
 from hyradar.config import OUTPUTS_DIR
@@ -52,10 +53,11 @@ def main() -> None:
         '--name',
         type=str,
         required=True,
-        help='Output filename inside outputs/ without .csv',
+        help='Output filename prefix inside HyRadar/outputs without .csv',
     )
     args = parser.parse_args()
 
+    OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
     out_path = OUTPUTS_DIR / f'{args.name}.csv'
     compute_tracker_deltas(args.kf, args.radarmotr, out_path)
 

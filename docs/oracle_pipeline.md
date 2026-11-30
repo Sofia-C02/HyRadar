@@ -1,5 +1,23 @@
 # Oracle Selector
 
+## Automated Pipeline
+Run from `HyRadar/` to execute Steps 1–6 end-to-end:
+
+```bash
+# Full run (Steps 1–6)
+./scripts/run_oracle_pipeline.sh -w 20
+
+# Reuse existing Step 1 baselines and median-aggregate latency across 5 timed runs
+./scripts/run_oracle_pipeline.sh -w 20 -r 5 --skip-baselines
+```
+
+* `-w, --window-size`: Fixed window length in frames (required).
+* `-s, --split`: Dataset split (default: `val`).
+* `-r, --runs`: Number of timed latency runs to median-aggregate (default: `1`; runs 1 discarded warmup pass when `> 1`).
+* `--skip-baselines`: Skip Step 1 if baseline predictions already exist.
+
+---
+
 ## 1. Generate Baseline Predictions
 Run from `RadarMOTR/` to generate the full-sequence baseline predictions required for windowing:
 
@@ -56,13 +74,13 @@ python eval.py with radarmotr resnet18 latency split=val window_size=20 tracker_
   - `data/trackers/rdtrack-val/kf_w{window_size}/kf_w{window_size}_metrics.md`
   - `data/trackers/rdtrack-val/radarmotr_w{window_size}/radarmotr_w{window_size}_metrics.md`
 * **Windowed Latency Metrics:**
-  - `data/trackers/rdtrack-val/kf_w{window_size}/latency_window_summary.json`
-  - `data/trackers/rdtrack-val/radarmotr_w{window_size}/latency_window_summary.json`
+  - `data/trackers/rdtrack-val/kf_w{window_size}/latency_window_summary.json` (or `latency_window_summary_run{i}.json` across multiple runs)
+  - `data/trackers/rdtrack-val/radarmotr_w{window_size}/latency_window_summary.json` (or `latency_window_summary_run{i}.json` across multiple runs)
 
 ---
 
 ## 4. Convert & Merge Windowed Metrics into `.csv`
-Run from `RadarMOTR/` to convert the `.md` tracking table and `.json` latency metrics into `.csv` files and join them on `Sequence` (pass the run prefix to `-n`, e.g., `kf_w20`):
+Run from `RadarMOTR/` to convert the `.md` tracking table and `.json` latency metrics into `.csv` files and join them on `Sequence` (pass the run prefix to `-n`, e.g., `kf_w20` or `kf_w20_run1`):
 
 ```bash
 # Kalman Filter merged metrics (window_size=20)
@@ -78,15 +96,24 @@ python -m hyradar.tools.merge_metrics \
   -n radarmotr_w20
 ```
 
+*(Optional)* If aggregating multiple timed runs (`_run1`, `_run2`, ...) manually:
+
+```bash
+python -m hyradar.tools.aggregate_latency \
+  ../outputs/kf_w20_run*_latency.csv \
+  --tracking ../outputs/kf_w20_run1_tracking.csv \
+  -n kf_w20
+```
+
 **Outputs created (inside `HyRadar/outputs/`):**
 * **Intermediate CSVs:**
-  - `kf_w{window_size}_tracking.csv`
-  - `kf_w{window_size}_latency.csv`
-  - `radarmotr_w{window_size}_tracking.csv`
-  - `radarmotr_w{window_size}_latency.csv`
+  - `kf_w{window_size}_tracking.csv` (or `kf_w{window_size}_run{i}_tracking.csv`)
+  - `kf_w{window_size}_latency.csv` (or `kf_w{window_size}_run{i}_latency.csv`)
+  - `radarmotr_w{window_size}_tracking.csv` (or `radarmotr_w{window_size}_run{i}_tracking.csv`)
+  - `radarmotr_w{window_size}_latency.csv` (or `radarmotr_w{window_size}_run{i}_latency.csv`)
 * **Merged CSVs:**
-  - `kf_w{window_size}_merged.csv`
-  - `radarmotr_w{window_size}_merged.csv`
+  - `kf_w{window_size}_merged.csv` (or `kf_w{window_size}_run{i}_merged.csv`)
+  - `radarmotr_w{window_size}_merged.csv` (or `radarmotr_w{window_size}_run{i}_merged.csv`)
 
 ---
 

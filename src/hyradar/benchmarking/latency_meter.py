@@ -2,6 +2,7 @@ import csv
 import json
 import time
 from collections.abc import Callable
+from pathlib import Path
 from statistics import mean
 from typing import TypeVar
 
@@ -100,11 +101,13 @@ class SequenceLatencyMeter(LatencyMeter):
             for sequence_id, summary in self.sequence_summary().items()
         ]
         # Combined results
-        rows.append({
-            'sequence_id': 'COMBINED',
-            **self.summary(),
-        })
-        with open(filepath, 'w', newline='') as f:
+        rows.append(
+            {
+                'sequence_id': 'COMBINED',
+                **self.summary(),
+            }
+        )
+        with Path(filepath).open('w', newline='') as f:
             writer = csv.DictWriter(
                 f,
                 fieldnames=[
@@ -126,17 +129,19 @@ class SequenceLatencyMeter(LatencyMeter):
                 frame_items = sorted(frames.items())
                 windows = []
                 for i in range(0, len(frame_items), self.window_size):
-                    window_frames = frame_items[i: i + self.window_size]
+                    window_frames = frame_items[i : i + self.window_size]
 
                     frame_indices = [frame_idx for frame_idx, _ in window_frames]
                     latencies_ms = [latency for _, latency in window_frames]
-                    windows.append({
-                        'window_id': len(windows) + 1,
-                        'start_frame_idx': frame_indices[0],
-                        'end_frame_idx': frame_indices[-1],
-                        **self._summarize(latencies_ms),
-                        'total_latency_ms': sum(latencies_ms),
-                    })
+                    windows.append(
+                        {
+                            'window_id': len(windows) + 1,
+                            'start_frame_idx': frame_indices[0],
+                            'end_frame_idx': frame_indices[-1],
+                            **self._summarize(latencies_ms),
+                            'total_latency_ms': sum(latencies_ms),
+                        }
+                    )
                 records[sequence_id] = {
                     'windows': windows,
                 }
@@ -151,5 +156,5 @@ class SequenceLatencyMeter(LatencyMeter):
         """Save latency measurements grouped by sequence and window."""
         output = self.window_summary()
 
-        with open(filepath, 'w') as f:
+        with Path(filepath).open('w') as f:
             json.dump(output, f, indent=2)

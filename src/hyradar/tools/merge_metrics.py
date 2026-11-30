@@ -85,7 +85,7 @@ def main() -> None:
         '--name',
         type=str,
         required=True,
-        help='Output filename prefix inside RadarMOTR-Research/outputs without .csv',
+        help='Output filename prefix inside HyRadar/outputs without .csv',
     )
     args = parser.parse_args()
 

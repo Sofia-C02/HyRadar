@@ -1,5 +1,5 @@
-import os
 from argparse import ArgumentParser
+from pathlib import Path
 
 import pandas as pd
 
@@ -19,7 +19,7 @@ def to_markdown(tracker_dir: str):
     Args:
         tracker_dir (str): Path to the directory containing the latency results.
     """
-    latency_csv = os.path.join(tracker_dir, LATENCY_CSV_FILENAME)
+    latency_csv = Path(tracker_dir) / LATENCY_CSV_FILENAME
 
     df = pd.read_csv(latency_csv)
     df = df.rename(columns=COLUMN_NAMES)

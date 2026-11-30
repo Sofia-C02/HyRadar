@@ -210,34 +210,39 @@ def main() -> None:
     )
     parser.add_argument(
         '--source-dataset',
+        type=Path,
         required=True,
         help='Original split directory, e.g. data/dataset/RDTrack/rdtrack-val.',
     )
     parser.add_argument(
         '--sequence-map',
+        type=Path,
         required=True,
         help=(
-            'Original sequence map, '
-            'e.g. data/dataset/RDTrack/seqmaps/rdtrack-val.txt.'
+            'Original sequence map, e.g. data/dataset/RDTrack/seqmaps/rdtrack-val.txt.'
         ),
     )
     parser.add_argument(
         '--kf-predictions',
+        type=Path,
         required=True,
         help='Directory containing KF files named <sequence_id>.txt.',
     )
     parser.add_argument(
         '--radarmotr-predictions',
+        type=Path,
         required=True,
         help='Directory containing RadarMOTR files named <sequence_id>.txt.',
     )
     parser.add_argument(
         '--destination-dataset',
+        type=Path,
         required=True,
         help='Output directory for new windowed dataset.',
     )
     parser.add_argument(
         '--tracker-output',
+        type=Path,
         required=True,
         help='Output directory for windowed tracker prediction files.',
     )
@@ -251,16 +256,16 @@ def main() -> None:
     if args.window_size < 1:
         parser.error('--window-size must be at least 1.')
 
-    source_dataset_dir = Path(args.source_dataset).resolve()
-    sequence_map_path = Path(args.sequence_map).resolve()
+    source_dataset_dir = args.source_dataset.resolve()
+    sequence_map_path = args.sequence_map.resolve()
 
     tracker_prediction_dirs = {
-        'kf': Path(args.kf_predictions).resolve(),
-        'radarmotr': Path(args.radarmotr_predictions).resolve(),
+        'kf': args.kf_predictions.resolve(),
+        'radarmotr': args.radarmotr_predictions.resolve(),
     }
 
-    dest_dataset_dir = Path(args.destination_dataset).resolve()
-    tracker_output_dir = Path(args.tracker_output).resolve()
+    dest_dataset_dir = args.destination_dataset.resolve()
+    tracker_output_dir = args.tracker_output.resolve()
 
     if not source_dataset_dir.is_dir():
         raise NotADirectoryError(source_dataset_dir)
