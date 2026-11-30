@@ -113,7 +113,7 @@ python -m hyradar.benchmarking.oracle_tradeoff \
   --kf outputs/kf_w20_merged.csv \
   --radarmotr outputs/radarmotr_w20_merged.csv \
   --deltas outputs/w20_deltas.csv \
-  --dataset-dir ../RadarMOTR/data/dataset/RDTrack/windowed-rdtrack-val \
+  --dataset-dir RadarMOTR/data/dataset/RDTrack/windowed-rdtrack-val \
   -n w20_oracle
 ```
 

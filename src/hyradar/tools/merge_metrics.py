@@ -89,6 +89,8 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
+
     run_prefix = args.name.removesuffix('_merged')
     final_output_path = OUTPUTS_DIR / f'{args.name}_merged.csv'
     tracking_csv = OUTPUTS_DIR / f'{run_prefix}_tracking.csv'
