@@ -67,6 +67,11 @@ RADARMOTR_BASE="${TRACKER_BASE}/radarmotr_baseline"
 KF_WIN="kf_w${WINDOW_SIZE}"
 RADARMOTR_WIN="radarmotr_w${WINDOW_SIZE}"
 
+KF_OUT="${SPLIT}_${KF_WIN}"
+RADARMOTR_OUT="${SPLIT}_${RADARMOTR_WIN}"
+DELTAS_OUT="${SPLIT}_w${WINDOW_SIZE}_deltas"
+ORACLE_OUT="${SPLIT}_w${WINDOW_SIZE}_oracle"
+
 echo "============================================================"
 echo "Running HyTrack Oracle Pipeline (split=${SPLIT}, w=${WINDOW_SIZE}, runs=${RUNS})"
 echo "============================================================"
@@ -107,60 +112,85 @@ if [[ "$RUNS" -gt 1 ]]; then
     python -m hytrack.tools.merge_metrics \
       "${TRACKER_BASE}/${KF_WIN}/${KF_WIN}_metrics.md" \
       "${TRACKER_BASE}/${KF_WIN}/latency_window_summary.json" \
-      -n "${KF_WIN}_run${i}"
-    KF_LATENCY_CSVS+=("${REPO_ROOT}/outputs/${KF_WIN}_run${i}_latency.csv")
+      -n "${KF_OUT}_run${i}"
+    KF_LATENCY_CSVS+=("${REPO_ROOT}/outputs/${KF_OUT}_run${i}_latency.csv")
 
     python eval.py with radarmotr resnet18 latency split="${SPLIT}" window_size="${WINDOW_SIZE}" tracker_dirname="${RADARMOTR_WIN}" | awk '/^\| Sequence.*HOTA/,/^\| COMBINED/' > "${TRACKER_BASE}/${RADARMOTR_WIN}/${RADARMOTR_WIN}_metrics.md"
     python -m hytrack.tools.merge_metrics \
       "${TRACKER_BASE}/${RADARMOTR_WIN}/${RADARMOTR_WIN}_metrics.md" \
       "${TRACKER_BASE}/${RADARMOTR_WIN}/latency_window_summary.json" \
-      -n "${RADARMOTR_WIN}_run${i}"
-    RADARMOTR_LATENCY_CSVS+=("${REPO_ROOT}/outputs/${RADARMOTR_WIN}_run${i}_latency.csv")
+      -n "${RADARMOTR_OUT}_run${i}"
+    RADARMOTR_LATENCY_CSVS+=("${REPO_ROOT}/outputs/${RADARMOTR_OUT}_run${i}_latency.csv")
   done
 
   echo "  -> Aggregating per-window median latencies..."
   python -m hytrack.tools.aggregate_latency \
     "${KF_LATENCY_CSVS[@]}" \
-    --tracking "${REPO_ROOT}/outputs/${KF_WIN}_run1_tracking.csv" \
-    -n "${KF_WIN}"
+    --tracking "${REPO_ROOT}/outputs/${KF_OUT}_run1_tracking.csv" \
+    -n "${KF_OUT}"
 
   python -m hytrack.tools.aggregate_latency \
     "${RADARMOTR_LATENCY_CSVS[@]}" \
-    --tracking "${REPO_ROOT}/outputs/${RADARMOTR_WIN}_run1_tracking.csv" \
-    -n "${RADARMOTR_WIN}"
+    --tracking "${REPO_ROOT}/outputs/${RADARMOTR_OUT}_run1_tracking.csv" \
+    -n "${RADARMOTR_OUT}"
 else
   python eval.py with kf latency split="${SPLIT}" window_size="${WINDOW_SIZE}" tracker_dirname="${KF_WIN}" | awk '/^\| Sequence.*HOTA/,/^\| COMBINED/' > "${TRACKER_BASE}/${KF_WIN}/${KF_WIN}_metrics.md"
   python -m hytrack.tools.merge_metrics \
     "${TRACKER_BASE}/${KF_WIN}/${KF_WIN}_metrics.md" \
     "${TRACKER_BASE}/${KF_WIN}/latency_window_summary.json" \
-    -n "${KF_WIN}"
+    -n "${KF_OUT}"
 
   python eval.py with radarmotr resnet18 latency split="${SPLIT}" window_size="${WINDOW_SIZE}" tracker_dirname="${RADARMOTR_WIN}" | awk '/^\| Sequence.*HOTA/,/^\| COMBINED/' > "${TRACKER_BASE}/${RADARMOTR_WIN}/${RADARMOTR_WIN}_metrics.md"
   python -m hytrack.tools.merge_metrics \
     "${TRACKER_BASE}/${RADARMOTR_WIN}/${RADARMOTR_WIN}_metrics.md" \
     "${TRACKER_BASE}/${RADARMOTR_WIN}/latency_window_summary.json" \
-    -n "${RADARMOTR_WIN}"
+    -n "${RADARMOTR_OUT}"
 fi
 
 # Step 5: Compute per-window metric & latency deltas
 cd "${REPO_ROOT}"
 echo "[5/6] Computing per-window deltas (RadarMOTR - KF)..."
 python -m hytrack.tools.compute_deltas \
-  --kf "outputs/${KF_WIN}_merged.csv" \
-  --radarmotr "outputs/${RADARMOTR_WIN}_merged.csv" \
-  -n "w${WINDOW_SIZE}_deltas"
+  --kf "outputs/${KF_OUT}_merged.csv" \
+  --radarmotr "outputs/${RADARMOTR_OUT}_merged.csv" \
+  -n "${DELTAS_OUT}"
 
 # Step 6: Run Oracle threshold sweep & plot tradeoff curve
 echo "[6/6] Running Oracle threshold sweep and generating tradeoff curve..."
 python -m hytrack.benchmarking.oracle_tradeoff \
-  --kf "outputs/${KF_WIN}_merged.csv" \
-  --radarmotr "outputs/${RADARMOTR_WIN}_merged.csv" \
-  --deltas "outputs/w${WINDOW_SIZE}_deltas.csv" \
+  --kf "outputs/${KF_OUT}_merged.csv" \
+  --radarmotr "outputs/${RADARMOTR_OUT}_merged.csv" \
+  --deltas "outputs/${DELTAS_OUT}.csv" \
   --dataset-dir "RadarMOTR/${DEST_DATASET}" \
-  -n "w${WINDOW_SIZE}_oracle"
+  -n "${ORACLE_OUT}"
+
+# Optional Step 7: Plot combined window ablation if >= 2 window curves exist for this split
+AVAILABLE_WINDOWS=()
+for csv in outputs/${SPLIT}_w*_oracle_curve.csv; do
+  if [[ -f "$csv" ]]; then
+    w_val="${csv#outputs/${SPLIT}_w}"
+    w_val="${w_val%_oracle_curve.csv}"
+    AVAILABLE_WINDOWS+=("$w_val")
+  fi
+done
+
+ABLATION_NOTE=""
+if [[ "${#AVAILABLE_WINDOWS[@]}" -ge 2 ]]; then
+  IFS=$'\n' SORTED_WINDOWS=($(sort -n <<<"${AVAILABLE_WINDOWS[*]}"))
+  unset IFS
+  echo "[7/7] Plotting combined window ablation across w=(${SORTED_WINDOWS[*]})..."
+  python -m hytrack.tools.plot_window_ablation \
+    -w "${SORTED_WINDOWS[@]}" \
+    -s "${SPLIT}" \
+    -n "${SPLIT}_window_ablation"
+  ABLATION_NOTE="  - outputs/${SPLIT}_window_ablation.png"
+fi
 
 echo "============================================================"
 echo "Done! Outputs saved to ${REPO_ROOT}/outputs/"
-echo "  - outputs/w${WINDOW_SIZE}_oracle_curve.csv"
-echo "  - outputs/w${WINDOW_SIZE}_oracle_tradeoff.png"
+echo "  - outputs/${ORACLE_OUT}_curve.csv"
+echo "  - outputs/${ORACLE_OUT}_tradeoff.png"
+if [[ -n "$ABLATION_NOTE" ]]; then
+  echo "${ABLATION_NOTE}"
+fi
 echo "============================================================"

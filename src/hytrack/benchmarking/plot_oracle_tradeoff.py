@@ -83,7 +83,7 @@ def plot_oracle_curve(curve_df: pd.DataFrame, output_png: Path) -> None:
         pareto_df['weighted_HOTA'],
         marker='o',
         linewidth=2,
-        color='#1f77b4',
+        color='#0072B2',
         label='Oracle Pareto Frontier (τ ≥ 0)',
     )
     ax.plot(
@@ -92,7 +92,7 @@ def plot_oracle_curve(curve_df: pd.DataFrame, output_png: Path) -> None:
         marker='o',
         linestyle='--',
         linewidth=1.5,
-        color='#1f77b4',
+        color='#0072B2',
         alpha=0.65,
         label='Suboptimal Region (τ < 0)',
     )
@@ -112,16 +112,22 @@ def plot_oracle_curve(curve_df: pd.DataFrame, output_png: Path) -> None:
     ax.scatter(
         [kf_only['avg_latency_ms']],
         [kf_only['weighted_HOTA']],
-        color='#2ca02c',
-        s=90,
+        color='#009E73',
+        marker='v',
+        s=95,
+        edgecolor='black',
+        linewidth=0.6,
         zorder=5,
         label=kf_label,
     )
     ax.scatter(
         [radarmotr_only['avg_latency_ms']],
         [radarmotr_only['weighted_HOTA']],
-        color='#d62728',
-        s=90,
+        color='#D55E00',
+        marker='X',
+        s=95,
+        edgecolor='black',
+        linewidth=0.6,
         zorder=5,
         label=radarmotr_label,
     )
@@ -144,8 +150,12 @@ def plot_oracle_curve(curve_df: pd.DataFrame, output_png: Path) -> None:
                 fontsize=8.5,
             )
 
-    ax.set_xlim(0, 68)
-    ax.set_ylim(85.8, 94.0)
+    max_lat = curve_df['avg_latency_ms'].max()
+    min_hota = curve_df['weighted_HOTA'].min()
+    max_hota = curve_df['weighted_HOTA'].max()
+
+    ax.set_xlim(0, max_lat * 1.1)
+    ax.set_ylim(min_hota - 1.5, max_hota + 1.5)
     ax.set_title('Oracle Accuracy vs. Average Latency Tradeoff', fontsize=12)
     ax.set_xlabel('Frame-Weighted Average Latency (ms / frame)', fontsize=10)
     ax.set_ylabel('Frame-Weighted Window HOTA (%)', fontsize=10)

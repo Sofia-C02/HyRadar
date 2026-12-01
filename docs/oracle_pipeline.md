@@ -10,7 +10,7 @@ Run from `HyTrack/` to execute Steps 1–6 end-to-end:
 # Reuse existing Step 1 baselines and median-aggregate latency across 5 timed runs
 ./scripts/run_oracle_pipeline.sh -w 20 -r 5 --skip-baselines
 
-# Sweep multiple window sizes on the validation split
+# Sweep multiple window sizes on the validation split and plot combined ablation curve
 ./scripts/run_oracle_pipeline.sh -w 5 -r 3
 for w in 10 20 30; do
   ./scripts/run_oracle_pipeline.sh -w "\$w" -r 3 --skip-baselines
@@ -158,3 +158,18 @@ python -m hytrack.benchmarking.oracle_tradeoff \
 **Outputs created (inside `HyTrack/outputs/`):**
 * **Oracle Sweep Table:** `<split>_w{window_size}_oracle_curve.csv`
 * **Accuracy–Latency Tradeoff Plot:** `<split>_w{window_size}_oracle_tradeoff.png`
+
+---
+
+## 7. Plot Multi-Window Ablation Curve
+Run from `HyTrack/` after sweeping multiple window sizes (Step 6) to overlay all Oracle Pareto curves onto a single comparison figure:
+
+```bash
+python -m hytrack.tools.plot_window_ablation \
+  -w 5 10 20 30 \
+  -s val \
+  -n val_window_ablation
+```
+
+**Outputs created (inside `HyTrack/outputs/`):**
+* **Combined Window Ablation Plot:** `<split>_window_ablation.png`

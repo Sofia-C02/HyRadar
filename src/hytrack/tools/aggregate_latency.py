@@ -48,7 +48,6 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
     latency_csv = OUTPUTS_DIR / f'{args.name}_latency.csv'
     merged_csv = OUTPUTS_DIR / f'{args.name}_merged.csv'
 
