@@ -1,0 +1,37 @@
+# Git metadata
+.git
+**/.git
+
+# Python cache
+__pycache__/
+**/__pycache__/
+*.pyc
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Testing and linting caches
+.pytest_cache/
+.ruff_cache/
+
+# Environment variables
+.env
+.env.*
+
+# Datasets (mounted at runtime)
+RadarMOTR/data/dataset/
+
+# Model weights (mounted at runtime)
+RadarMOTR/data/models/
+
+# Generated results
+RadarMOTR/data/results/
+RadarMOTR/data/outputs/
+results/
+outputs/
+
+# Logs
+*.log
